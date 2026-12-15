@@ -4289,6 +4289,14 @@ router.get('/dns/blog/images', auth, wrap(async (req, res) => {
   const list = items
     .filter(it => (!qYm || it.ym === qYm) && (!qUsed || (qUsed === 'used' ? it.used : !it.used)))
     .sort((a, b) => (b.mtime - a.mtime) || (a.key < b.key ? -1 : 1));
+  if (req.query.page !== undefined) {
+    const pageSize = 50;
+    const pages = Math.max(1, Math.ceil(list.length / pageSize));
+    const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
+    return res.json({ ok: 1, months: [...months].sort().reverse(), total: items.length,
+      filtered: list.length, page, pages, pageSize,
+      items: list.slice((page - 1) * pageSize, page * pageSize) });
+  }
   res.json({ ok: 1, months: [...months].sort().reverse(), total: items.length, items: list });
 }));
 router.post('/dns/blog/images/delete', auth, wrap(async (req, res) => {
@@ -4587,6 +4595,11 @@ async function handleBlogImagesPage(req, res) {
 .img-badge{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
 .img-check{position:absolute;top:6px;left:6px;width:18px;height:18px}
 .img-del{position:absolute;right:6px;bottom:6px;border:none;background:rgba(220,38,38,.9);color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer}
+.img-pager{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:18px 0 6px}
+.img-pager button{border:1px solid #d7dce3;background:transparent;color:inherit;border-radius:999px;padding:6px 14px;cursor:pointer;font-family:inherit}
+.img-pager button:disabled{opacity:.45;cursor:default}
+.img-pager button.cur{background:#2563eb;border-color:#2563eb;color:#fff}
+.img-pager span{color:#888;font-size:13px}
 html.dark .img-card{background:#20242e;border-color:#333945}
 @media(max-width:900px){.img-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.img-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -4596,17 +4609,18 @@ html.dark .img-card{background:#20242e;border-color:#333945}
 <button type="button" id="imgSelectUnused">全选未使用</button>
 <button type="button" id="imgDeleteSelected">删除所选</button><span id="imgMsg"></span></div>
 <div class="img-grid" id="imgGrid"><div style="color:#999">加载中…</div></div>
+<div class="img-pager" id="imgPager"></div>
 <script>
 (function(){
  var grid=document.getElementById('imgGrid'),ym=document.getElementById('imgYm'),
-  used=document.getElementById('imgUsed'),msg=document.getElementById('imgMsg'),items=[];
+  used=document.getElementById('imgUsed'),msg=document.getElementById('imgMsg'),pager=document.getElementById('imgPager'),items=[],curPage=1,totalPages=1;
  function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
  function load(){
   grid.innerHTML='<div style="color:#999">加载中…</div>';
-  fetch('/api/dns/blog/images?ym='+encodeURIComponent(ym.value)+'&used='+encodeURIComponent(used.value),{credentials:'same-origin'})
+  fetch('/api/dns/blog/images?ym='+encodeURIComponent(ym.value)+'&used='+encodeURIComponent(used.value)+'&page='+curPage,{credentials:'same-origin'})
    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.msg||r.status);return j})})
    .then(function(j){
-    items=j.items||[];
+    items=j.items||[];curPage=j.page||1;totalPages=j.pages||1;renderPager();
     document.getElementById('imgCount').textContent='共 '+j.total+' 张';
     var cur=ym.value;
     ym.innerHTML='<option value="">全部年月</option>'+(j.months||[]).map(function(m){return '<option'+(m===cur?' selected':'')+'>'+esc(m)+'</option>'}).join('');
@@ -4623,7 +4637,23 @@ html.dark .img-card{background:#20242e;border-color:#333945}
    headers:{'Content-Type':'application/json'},body:JSON.stringify({keys:keys,force:!!force})})
    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.msg||r.status);return j})});
  }
- ym.addEventListener('change',load);used.addEventListener('change',load);
+ function renderPager(){
+  if(totalPages<=1){pager.innerHTML='';return}
+  var nums=[];
+  for(var i=1;i<=totalPages;i++){if(i===1||i===totalPages||Math.abs(i-curPage)<=2)nums.push(i);else if(nums[nums.length-1]!=='…')nums.push('…')}
+  pager.innerHTML='<button type="button" data-pg="prev"'+(curPage<=1?' disabled':'')+'>上一页</button>'+
+   nums.map(function(n){return n==='…'?'<span>…</span>':'<button type="button" data-pg="'+n+'"'+(n===curPage?' class="cur"':'')+'>'+n+'</button>'}).join('')+
+   '<button type="button" data-pg="next"'+(curPage>=totalPages?' disabled':'')+'>下一页</button>'+
+   '<span>第 '+curPage+' / '+totalPages+' 页</span>';
+ }
+ pager.addEventListener('click',function(e){
+  var btn=e.target.closest('button[data-pg]');if(!btn||btn.disabled)return;
+  var v=btn.getAttribute('data-pg');
+  curPage=v==='prev'?curPage-1:(v==='next'?curPage+1:parseInt(v,10)||1);
+  load();window.scrollTo({top:0,behavior:'smooth'});
+ });
+ ym.addEventListener('change',function(){curPage=1;load()});
+ used.addEventListener('change',function(){curPage=1;load()});
  document.getElementById('imgSelectUnused').addEventListener('click',function(){
   grid.querySelectorAll('.img-check').forEach(function(c){c.checked=true});
  });
