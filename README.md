@@ -17,6 +17,9 @@
 
 ## Fork 部署
 
+想让 AI 全自动安装，把 [docs/AI-INSTALL.md](docs/AI-INSTALL.md) 发给你的 AI 即可。
+装完是空站：没有文章、没有图片、没有默认头像，只有一个管理员账号。
+
 ### 1. 创建 Cloudflare 资源
 
 在 Cloudflare 控制台创建：
@@ -68,8 +71,8 @@ Production 和 Preview 都要配置。部署后访问站点，用管理员账号
 
 ### 5. 绑定域名
 
-在 Pages 项目的 Custom domains 中添加自己的域名。登录站点后，
-在站点设置中把“站点域名”填成该域名，用于 canonical、RSS 和 sitemap。
+在 Pages 项目的 Custom domains 中添加自己的域名即可。站点设置里没有域名项，
+canonical、RSS 和 sitemap 自动识别访问域名。
 
 ## 本地开发
 
@@ -114,7 +117,7 @@ http/https，拒绝凭据、localhost 和解析到内网地址的域名，并限
 
 ## 平台差异
 
-- 域名绑定和 HTTPS 由 Cloudflare Pages 负责，站点设置只保存 canonical 域名。
+- 域名绑定和 HTTPS 由 Cloudflare Pages 负责，站点设置里没有域名项。
 - 编辑器上传图片时，浏览器会缩放至最大 1080px 并生成缩略图。
 - 转发/发布 API 下载的图片在 Worker 中不做缩放和缩略图生成；
   缺少缩略图时列表回退原图。

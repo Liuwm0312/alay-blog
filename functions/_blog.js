@@ -2396,7 +2396,6 @@ const blogArticleScript = `<script>
    +'<div class="set-field"><label>页脚</label><input type="text" id="bsFooter" maxlength="200"></div>'
    +'<div class="set-field"><label>每页篇数</label><input type="number" id="bsPageSize" min="1" max="100"></div>'
    +'<div class="set-field"><label class="set-check"><input type="checkbox" id="bsDefaultPublic">新文章默认外网可见</label></div>'
-   +'<div class="set-field"><label>站点域名</label><input type="text" id="bsDomain" placeholder="如 blog.example.com，用于 canonical/RSS，留空自动识别"></div>'
    +'<div class="set-field"><label>站点图标</label><input type="text" id="bsIcon" placeholder="/blog-icon.svg 或 https://…"></div>'
    +'<div class="set-btns"><a class="set-cancel" href="/images" style="text-decoration:none">贴图管理</a><button type="button" class="set-cancel" id="blogSetCancel">取消</button><button type="button" class="set-save" id="blogSetSave">保存</button></div></div>';
   document.body.appendChild(setMask);
@@ -2433,7 +2432,7 @@ const blogArticleScript = `<script>
     bs('bsBio').value=c.bio||'';bs('bsAvatar').value=c.avatar||'';
     bs('bsGithub').value=c.github||'';bs('bsFooter').value=c.footer||'';
     bs('bsPageSize').value=c.pageSize||10;bs('bsDefaultPublic').checked=!!c.defaultPublic;
-    bs('bsDomain').value=c.domain||'';bs('bsIcon').value=c.icon||'';bsAvatarPreview();
+    bs('bsIcon').value=c.icon||'';bsAvatarPreview();
     setSave.disabled=false;setSave.textContent='保存';
    }).catch(function(e){setSave.textContent='保存';setMsg('加载失败：'+e.message)});
   });
@@ -2444,7 +2443,7 @@ const blogArticleScript = `<script>
     siteName:bs('bsSiteName').value,author:bs('bsAuthor').value,bio:bs('bsBio').value,
     avatar:bs('bsAvatar').value,github:bs('bsGithub').value,footer:bs('bsFooter').value,
     pageSize:parseInt(bs('bsPageSize').value,10)||10,
-    defaultPublic:bs('bsDefaultPublic').checked?1:0,domain:bs('bsDomain').value,
+    defaultPublic:bs('bsDefaultPublic').checked?1:0,
     icon:bs('bsIcon').value
    }).then(function(r){
     location.reload();
@@ -2913,7 +2912,7 @@ async function handleBlogAuthCheck(req,res){
     bio:String(p.bio||'').slice(0,200),avatar:String(p.avatar||'').slice(0,500),
     github:String(p.github||'').slice(0,500),footer:String(p.footer||'').slice(0,200),
     pageSize:parseInt(p.pageSize,10)||10,defaultPublic:p.defaultPublic?1:0,
-    domain:String(p.domain||'').trim().slice(0,253),icon:String(p.icon||'').trim().slice(0,500)});
+    icon:String(p.icon||'').trim().slice(0,500)});
   }
   if(action==='meta'){
    return api('GET','/api/dns/blog').then(function(r){
@@ -4115,7 +4114,7 @@ router.put('/dns/blog-settings', auth, wrap(async (req, res) => {
   const cfg = blogCfgClean(body);
   if (body.apiAuthor === undefined) cfg.apiAuthor = prev.apiAuthor || cfg.apiAuthor;
   if (body.legacyHosts === undefined) cfg.legacyHosts = prev.legacyHosts || [];
-  cfg.domainHttps = cfg.domain ? 1 : 0;
+  cfg.domain = ''; cfg.domainHttps = 0; /* 域名在 Cloudflare Pages 绑定，canonical 自动识别访问域名 */
   const domainMsg = cfg.domain ? '站点域名已保存（Pages 绑定请在 Cloudflare 控制台完成）'
     : (prev.domain ? '站点域名已清空，将自动识别访问域名' : '');
   await pool.query('INSERT INTO blog_settings(id,v,updated_at) VALUES(1,?,?) ON DUPLICATE KEY UPDATE v=VALUES(v),updated_at=VALUES(updated_at)',
