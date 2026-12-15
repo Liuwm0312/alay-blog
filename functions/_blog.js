@@ -1258,9 +1258,10 @@ async function blogImageAccessIndex() {
     }
     try {
       const cfg = await blogCfg();
-      if (cfg && cfg.avatar) {
+      for (const u of [cfg && cfg.avatar, cfg && cfg.icon]) {
+        if (!u) continue;
         const ak = await blogImageKeyFromUrl(
-          String(cfg.avatar).replace(/^https?:\/\/[^/]+/i, ''), stemIndex);
+          String(u).replace(/^https?:\/\/[^/]+/i, ''), stemIndex);
         if (ak) entry(ak).public = true;
       }
     } catch (e) {}
