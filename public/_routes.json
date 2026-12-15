@@ -1,5 +1,10 @@
 {
   "version": 1,
-  "include": ["/*"],
-  "exclude": ["/js/*", "/blog-icon.svg", "/favicon.svg"]
+  "include": [
+    "/*"
+  ],
+  "exclude": [
+    "/js/*",
+    "/blog-icon.png"
+  ]
 }

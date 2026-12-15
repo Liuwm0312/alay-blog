@@ -2402,8 +2402,8 @@ const blogArticleScript = `<script>
    +'<div class="set-field"><label>页脚</label><input type="text" id="bsFooter" maxlength="200"></div>'
    +'<div class="set-field"><label>每页篇数</label><input type="number" id="bsPageSize" min="1" max="100"></div>'
    +'<div class="set-field"><label class="set-check"><input type="checkbox" id="bsDefaultPublic">新文章默认外网可见</label></div>'
-   +'<div class="set-field"><label>站点图标</label><input type="text" id="bsIcon" placeholder="/blog-icon.png 或 https://…"></div>'
-   +'<div class="set-btns"><a class="set-cancel" href="/images" style="text-decoration:none">贴图管理</a><button type="button" class="set-cancel" id="blogSetCancel">取消</button><button type="button" class="set-save" id="blogSetSave">保存</button></div></div>';
+   +'<div class="set-field"><label>站点图标</label><div class="set-avatar-row"><div class="set-avatar-prev" id="bsIconPrev" style="border-radius:8px">?</div><div class="set-avatar-main"><input type="text" id="bsIcon" placeholder="留空用默认图标，或填 https:// 地址"><button type="button" class="set-upload" id="bsIconUpload">上传</button><input type="file" id="bsIconFile" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none"></div></div></div>'
+   +'<div class="set-btns"><button type="button" class="set-cancel" id="blogSetCancel">取消</button><button type="button" class="set-save" id="blogSetSave">保存</button></div></div>';
   document.body.appendChild(setMask);
   var setErr=setMask.querySelector('#blogSetErr'),setSave=setMask.querySelector('#blogSetSave'),savingSet=false;
   function setMsg(t){setErr.textContent=t||'';setErr.classList.toggle('show',!!t)}
@@ -2415,6 +2415,27 @@ const blogArticleScript = `<script>
   }
   bs('bsAvatar').addEventListener('input',bsAvatarPreview);
   bs('bsAuthor').addEventListener('input',bsAvatarPreview);
+  function bsIconPreview(){
+   var v=bs('bsIcon').value.trim()||'/blog-icon.png',prev=bs('bsIconPrev');
+   prev.innerHTML='';var im=document.createElement('img');im.alt='';
+   im.onerror=function(){prev.textContent='?'};im.src=v;prev.appendChild(im);
+  }
+  bs('bsIcon').addEventListener('input',bsIconPreview);
+  var bsIconBtn=bs('bsIconUpload'),bsIconFile=bs('bsIconFile');
+  bsIconBtn.addEventListener('click',function(){bsIconFile.click()});
+  bsIconFile.addEventListener('change',function(){
+   var file=bsIconFile.files&&bsIconFile.files[0];bsIconFile.value='';
+   if(!file)return;
+   if(['image/png','image/jpeg','image/gif','image/webp'].indexOf(file.type)<0){setMsg('仅支持 png/jpg/gif/webp 图片');return}
+   if(file.size>10*1024*1024){setMsg('图片不能超过10MB');return}
+   bsIconBtn.disabled=true;bsIconBtn.textContent='上传中…';setMsg('');
+   file.arrayBuffer().then(function(buf){
+    return bridgeCall('avatarUpload',{name:file.name||'icon.png',type:file.type,data:buf},[buf]);
+   }).then(function(r){
+    bs('bsIcon').value=(r&&r.url)||'';bsIconPreview();
+   }).catch(function(e){setMsg('图标上传失败：'+e.message)})
+   .then(function(){bsIconBtn.disabled=false;bsIconBtn.textContent='上传'});
+  });
   var bsUpBtn=bs('bsAvatarUpload'),bsFile=bs('bsAvatarFile');
   bsUpBtn.addEventListener('click',function(){bsFile.click()});
   bsFile.addEventListener('change',function(){
@@ -2438,7 +2459,7 @@ const blogArticleScript = `<script>
     bs('bsBio').value=c.bio||'';bs('bsAvatar').value=c.avatar||'';
     bs('bsGithub').value=c.github||'';bs('bsFooter').value=c.footer||'';
     bs('bsPageSize').value=c.pageSize||10;bs('bsDefaultPublic').checked=!!c.defaultPublic;
-    bs('bsIcon').value=c.icon||'';bsAvatarPreview();
+    bs('bsIcon').value=c.icon||'';bsAvatarPreview();bsIconPreview();
     setSave.disabled=false;setSave.textContent='保存';
    }).catch(function(e){setSave.textContent='保存';setMsg('加载失败：'+e.message)});
   });
