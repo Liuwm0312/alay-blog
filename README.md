@@ -53,14 +53,14 @@ Fork 本仓库后，在 Cloudflare Pages 中连接自己的仓库：
 | 变量 | 必填 | 说明 |
 | --- | --- | --- |
 | `ADMIN_USERNAME` | 否 | 首次管理员用户名，默认 `admin` |
-| `ADMIN_PASSWORD` | 建议 | 首次管理员密码；不设置则为 `admin` 并强制首次改密 |
+| `ADMIN_PASSWORD` | 建议 | 首次管理员密码；不设置则为 `admin`，登录后建议修改 |
 | `SITE_NAME` | 否 | 首次站点名 |
 | `SITE_AUTHOR` | 否 | 首次作者名 |
 | `SITE_BIO` | 否 | 首次简介 |
 | `BLOG_API_AUTHOR` | 否 | 发布 API 默认作者，默认 `admin` |
 
 Production 和 Preview 都要配置。部署后访问站点，用管理员账号登录。
-如果没有设置 `ADMIN_PASSWORD`，请立即修改默认密码 `admin`。
+如果没有设置 `ADMIN_PASSWORD`，建议登录后修改默认密码 `admin`。
 
 数据库表会在首次访问时自动创建；也可以提前执行
 `migrations/0001_init.sql`。管理员和默认站点设置只在空库时创建，

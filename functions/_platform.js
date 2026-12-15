@@ -181,7 +181,7 @@ export async function ensure() {
         await ENV.DB.prepare(
           `INSERT INTO users(uid,username,password,real_name,grp,status,must_change_password)
            VALUES('U-001',?,?,?,'管理员','启用',?)`)
-          .bind(username, hash, '管理员', ENV.ADMIN_PASSWORD ? 0 : 1).run();
+          .bind(username, hash, '管理员', 0).run();
       }
       const setting = await ENV.DB.prepare('SELECT v FROM blog_settings WHERE id=1').first();
       if (!setting) {
@@ -261,9 +261,6 @@ export async function sessionUser(req) {
 export async function auth(req, res, next) {
   const u = await sessionUser(req);
   if (!u) return res.status(401).json({ msg: '未登录或登录已过期' });
-  if (u.must_change_password && !['/api/auth/me', '/api/auth/changepwd', '/api/auth/logout'].includes(req.path)) {
-    return res.status(403).json({ msg: '请先修改默认密码', must_change_password: 1 });
-  }
   return next();
 }
 
