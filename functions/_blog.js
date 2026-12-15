@@ -16,8 +16,8 @@ import {
   putImage, deleteImageRel, getImageObject, sessionUser,
 } from './_platform.js';
 
-const BLOG_UPLOAD_DIR = 'upload/blog';
-const BLOG_THUMB_DIR = 'upload/blog/thumb';
+const BLOG_UPLOAD_DIR = 'upload';
+const BLOG_THUMB_DIR = 'upload/thumb';
 const blogYm = ts => { const d = ts ? new Date(ts * 1000) : new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 async function blogUploadYm(postId) {
@@ -43,15 +43,15 @@ async function blogMakeThumb(input, name, thumb) {
   } catch (e) { return false; }
 }
 const blogCoverThumb = cover => {
-  const m = String(cover || '').match(/^\/upload\/blog\/(?:\d{4}-\d{2}\/)?([^/]+)$/);
+  const m = String(cover || '').match(/^\/upload\/(?:\d{4}-\d{2}\/)?([^/]+)$/);
   if (!m) return cover;
   const t = blogThumbName(decodeURIComponent(m[1]));
-  if (imageExists('thumb/' + t)) return '/upload/blog/thumb/' + t;
+  if (imageExists('thumb/' + t)) return '/upload/thumb/' + t;
   return cover;
 };
 /* ---- Blog 图片同步删除 ----
    正文引用的本地图片归一化为原图相对键（如 2026-12/abc.png）：
-   /upload/blog/YYYY-MM/名、/upload/blog/名、/upload/blog/thumb/名 三种引用都支持，
+   /upload/YYYY-MM/名、/upload/名、/upload/thumb/名 三种引用都支持，
    thumb 引用按同名原图（同 stem）映射回原图；外链图片一律忽略。 */
 const BLOG_IMG_EXT = /\.(png|jpe?g|gif|webp)$/i;
 async function blogImageStemIndex() {
@@ -68,8 +68,8 @@ async function blogImageKeyFromUrl(raw, stemIndex) {
   let u = String(raw || '').trim().split(/[?#]/)[0];
   if (!u) return null;
   try { u = decodeURIComponent(u); } catch (e) {}
-  if (!u.startsWith('/upload/blog/')) return null; /* 外链/data: 等一律不处理 */
-  const rel = u.slice('/upload/blog/'.length);
+  if (!u.startsWith('/upload/')) return null; /* 外链/data: 等一律不处理 */
+  const rel = u.slice('/upload/'.length);
   const parts = rel.split('/').filter(Boolean);
   if (!parts.length || parts.length > 2) return null;
   if (parts.some(p => p === '..' || p === '.' || p.includes('\\'))) return null;
@@ -94,7 +94,7 @@ async function blogLocalImageKeys(content, stemIndex) {
   await Promise.all(jobs);
   return keys;
 }
-/* 安全路径：只允许 R2 upload/blog/ 内的原图或 thumb 文件，返回相对键。 */
+/* 安全路径：只允许 R2 upload/ 内的原图或 thumb 文件，返回相对键。 */
 function blogImageAbsPath(key) {
   if (typeof key !== 'string') return null;
   if (key.startsWith('thumb/')) {
@@ -213,7 +213,7 @@ function blogMdHtml(t) {
   s = s.replace(/(^|\n)(`{3,})[^\n]*\n([\s\S]*?)\n\2(?=\n|$)/g,(m,prefix,fence,c)=>{codeBlocks.push(c);return prefix+'\u0003'+(codeBlocks.length-1)+'\u0004';});
   const inline = x => { const codes=[]; x=x.replace(/`([^`]+)`/g,(m,c)=>{codes.push(c);return '\u0001'+(codes.length-1)+'\u0002';}); return x
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/~~([^~]+)~~/g,'<s>$1</s>')
-    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/blog\/[^)\s]+)\)/g,(m,alt,src)=>{const p=blogImgAltParse(alt);if(p.base==='封面'||p.base==='隐藏')return '';return `<img src="${src}" alt="${p.base}" style="width:auto;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);max-height:900px;height:auto;display:block;margin:18px auto">`;})
+    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)/g,(m,alt,src)=>{const p=blogImgAltParse(alt);if(p.base==='封面'||p.base==='隐藏')return '';return `<img src="${src}" alt="${p.base}" style="width:auto;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);max-height:900px;height:auto;display:block;margin:18px auto">`;})
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/(?<![\w"'=>\(])(https?:\/\/[^\s<]+)/g,(m,u)=>{const t=u.match(/[，。；：、）】》」』]+$/);const url=t?u.slice(0,-t[0].length):u;return '<a href="'+url+'" target="_blank" rel="noopener">'+url+'</a>'+(t?t[0]:'');}).replace(/\u0001(\d+)\u0002/g,(m,i)=>'<code>'+codes[+i]+'</code>'); };
   let html='', inUl=false, inOl=false, inTable=false, pendingRow=null;
@@ -345,7 +345,7 @@ function blogDomainClean(v){
 }
 function blogCfgClean(b){
   b=b||{}; const str=(v,n)=>String(v||'').trim().slice(0,n);
-  const url=v=>{const u=str(v,500); return /^(https?:\/\/|\/upload\/blog\/)/.test(u)?u:'';};
+  const url=v=>{const u=str(v,500); return /^(https?:\/\/|\/upload\/)/.test(u)?u:'';};
   let ps=parseInt(b.pageSize,10); if(!ps||ps<1)ps=10; if(ps>100)ps=100;
   const legacyHosts = Array.isArray(b.legacyHosts)
     ? [...new Set(b.legacyHosts.map(x => blogDomainClean(x)).filter(Boolean))].slice(0, 20) : [];
@@ -407,7 +407,7 @@ a{color:inherit;text-decoration:none}
 .profile-write svg{width:18px;height:18px}
 html.dark .profile-write{background:#24304d;color:#8fb0f5}
 html.dark .profile-write:hover{background:#2b3a5c;color:#a9c2f8}
-.profile-pwd{position:absolute;top:102px;left:14px;width:36px;height:36px;border:none;border-radius:50%;background:#eef3fe;color:#2563eb;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.profile-pwd:hover{background:#dfeaff;color:#1d4ed8}.profile-pwd svg{width:18px;height:18px}html.dark .profile-pwd{background:#24304d;color:#8fb0f5}html.dark .profile-pwd:hover{background:#2b3a5c;color:#a9c2f8}.profile-users{position:absolute;top:58px;left:14px;width:36px;height:36px;border-radius:50%;background:#eef3fe;color:#2563eb;display:flex;align-items:center;justify-content:center}.profile-users:hover{background:#dfeaff;color:#1d4ed8}.profile-users svg{width:18px;height:18px}html.dark .profile-users{background:#24304d;color:#8fb0f5}html.dark .profile-users:hover{background:#2b3a5c;color:#a9c2f8}.profile-settings{position:absolute;top:14px;left:14px;width:36px;height:36px;border:none;border-radius:50%;background:#eef3fe;color:#2563eb;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.profile-pwd{position:absolute;top:102px;left:14px;width:36px;height:36px;border:none;border-radius:50%;background:#eef3fe;color:#2563eb;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.profile-pwd:hover{background:#dfeaff;color:#1d4ed8}.profile-pwd svg{width:18px;height:18px}html.dark .profile-pwd{background:#24304d;color:#8fb0f5}html.dark .profile-pwd:hover{background:#2b3a5c;color:#a9c2f8}.profile-users{position:absolute;top:58px;left:14px;width:36px;height:36px;border-radius:50%;background:#eef3fe;color:#2563eb;display:flex;align-items:center;justify-content:center}.profile-users:hover{background:#dfeaff;color:#1d4ed8}.profile-users svg{width:18px;height:18px}html.dark .profile-users{background:#24304d;color:#8fb0f5}html.dark .profile-users:hover{background:#2b3a5c;color:#a9c2f8}.profile-images{position:absolute;top:102px;left:14px;width:36px;height:36px;border-radius:50%;background:#eef3fe;color:#2563eb;display:flex;align-items:center;justify-content:center}.profile-images:hover{background:#dfeaff;color:#1d4ed8}.profile-images svg{width:18px;height:18px}html.dark .profile-images{background:#24304d;color:#8fb0f5}html.dark .profile-images:hover{background:#2b3a5c;color:#a9c2f8}.profile-settings{position:absolute;top:14px;left:14px;width:36px;height:36px;border:none;border-radius:50%;background:#eef3fe;color:#2563eb;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .profile-settings:hover{background:#dfeaff;color:#1d4ed8}
 .profile-settings svg{width:18px;height:18px}
 html.dark .profile-settings{background:#24304d;color:#8fb0f5}
@@ -1098,7 +1098,7 @@ function blogSide(posts, tocHtml, cfg){ cfg=cfg||BLOG_CFG_DFT;
   const arch=Object.keys(years).sort().reverse().map(y=>`<a href="${blogUrl(cfg,'/archives')}#y${y}"><span>${y} 年</span><em class="pian-cnt">${years[y]} 篇</em></a>`).join('')||'<div style="color:#aaa;font-size:13px">暂无</div>';
   const tags=blogOrderTags(Object.keys(cats).filter(c=>c!=='未分类'&&!blogTagNonHotCache.includes(c))).map(c=>`<a href="${blogUrl(cfg,'/tags/' + encodeURIComponent(c))}">${blogEsc(c)}</a>`).join('')||'<span style="color:#aaa;font-size:13px">暂无标签</span>';
   return `<aside class="side">
-<div class="card profile"><button type="button" class="profile-settings" id="blogSettingsBtn" title="Blog 设置" aria-label="Blog 设置" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><a class="profile-users" id="blogUsersNav" href="${blogUrl(cfg,'/users')}" title="用户管理" aria-label="用户管理" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></a><button type="button" class="profile-pwd" id="blogChangePwdBtn" title="修改密码" aria-label="修改密码" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button><button type="button" class="profile-write" id="blogWriteBtn" title="写文章" aria-label="写文章" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><div class="avatar">${cfg.avatar?`<img src="${blogEsc(cfg.avatar)}" alt="">`:blogEsc((cfg.author||'B').slice(0,1))}</div><h2>${blogEsc(cfg.author)}</h2>${cfg.bio?`<p>${blogEsc(cfg.bio)}</p>`:''}
+<div class="card profile"><button type="button" class="profile-settings" id="blogSettingsBtn" title="Blog 设置" aria-label="Blog 设置" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><a class="profile-users" id="blogUsersNav" href="${blogUrl(cfg,'/users')}" title="用户管理" aria-label="用户管理" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></a><a class="profile-images" id="blogImagesNav" href="${blogUrl(cfg,'/images')}" title="贴图管理" aria-label="贴图管理" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></a><button type="button" class="profile-pwd" id="blogChangePwdBtn" title="修改密码" aria-label="修改密码" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button><button type="button" class="profile-write" id="blogWriteBtn" title="写文章" aria-label="写文章" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button><div class="avatar">${cfg.avatar?`<img src="${blogEsc(cfg.avatar)}" alt="">`:blogEsc((cfg.author||'B').slice(0,1))}</div><h2>${blogEsc(cfg.author)}</h2>${cfg.bio?`<p>${blogEsc(cfg.bio)}</p>`:''}
 <div class="stats"><div><span>文章</span><b>${posts.length}</b></div><div><span>年份</span><b>${Object.keys(years).length}</b></div><div><span>标签</span><b>${Object.keys(cats).length}</b></div></div><div class="socials">${cfg.github?`<a href="${blogEsc(cfg.github)}" target="_blank" rel="noopener" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.93c.58.1.79-.25.79-.55v-2.15c-3.2.7-3.87-1.54-3.87-1.54-.53-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 1.67.41.36.78 1.06 0 2.14v3.17c0 .31.2.66.8.55A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg></a>`:`<a href="#" title="GitHub" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.93c.58.1.79-.25.79-.55v-2.15c-3.2.7-3.87-1.54-3.87-1.54-.53-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 1.67.41.36.78 1.06 0 2.14v3.17c0 .31.2.66.8.55A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg></a>`}<a href="${blogUrl(cfg,'/rss.xml')}" title="RSS" aria-label="RSS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1" fill="currentColor" stroke="none"/></svg></a><a href="${blogUrl(cfg,'/')}" title="主页" aria-label="主页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z"/></svg></a></div></div>
 <div class="card arch" id="archive"><h3>时间归档<span class="pian-cnt">${posts.length} 篇</span></h3><div class="arch-list">${arch}</div></div>
 <div class="card tagcloud"><h3>热门标签<a class="tag-manage-btn tag-all-link pian-cnt" href="${blogUrl(cfg,'/tags')}">More</a></h3><div class="tags-list">${tags}</div></div></aside>`;
@@ -1247,7 +1247,7 @@ async function blogImageAccessIndex() {
     const [rows] = await pool.query('SELECT content,status,public_visible,author_id FROM blog_posts');
     for (const r of rows) {
       const content = String(r.content || '').replace(
-        /https?:\/\/[^/]+(\/upload\/blog\/)/gi, '$1');
+        /https?:\/\/[^/]+(\/upload\/)/gi, '$1');
       const keys = await blogLocalImageKeys(content, stemIndex);
       const isPublic = r.status === 'published' && !!r.public_visible;
       for (const k of keys) {
@@ -1286,7 +1286,7 @@ router.blogImageGuard = async (req, res, next) => {
     let p;
     try { p = decodeURIComponent(req.path || ''); }
     catch (e) { return res.status(404).type('text').send('Not Found'); }
-    const key = await blogImageKeyFromUrl('/upload/blog' + p, idx.stemIndex);
+    const key = await blogImageKeyFromUrl('/upload' + p, idx.stemIndex);
     if (!key) return res.status(404).type('text').send('Not Found');
     const e = idx.map.get(key);
     if (e && e.public) return next();
@@ -1444,6 +1444,7 @@ const blogArticleScript = `<script>
  var tagBtn=document.getElementById('blogTagManageBtn');
  var setBtn=document.getElementById('blogSettingsBtn');
  var usersNav=document.getElementById('blogUsersNav');
+ var imagesNav=document.getElementById('blogImagesNav');
  var pwdBtn=document.getElementById('blogChangePwdBtn');
  var isNew=!!writeBtn&&!el;
  var bridgeWin=null,reqSeq=0,pending={},vditor=null,editing=false,curPost=null;
@@ -1460,11 +1461,11 @@ const blogArticleScript = `<script>
    catch(e){clearTimeout(timer);delete pending[reqId];reject(e)}
   });
  }
- if(el||writeBtn||tagBtn||setBtn||usersNav){
+ if(el||writeBtn||tagBtn||setBtn||usersNav||imagesNav){
   window.addEventListener('message',function(e){
    if(e.origin!==location.origin)return;
    if(!e.data)return;
-   if(e.data.type==='blog-auth'){if(e.data.ok)preloadVditor();var canEdit=!!e.data.ok&&(e.data.isAdmin||!el||String(e.data.userId||'')===String(el.getAttribute('data-author')||''));if(el)el.style.display=canEdit?'':'none';if(delBtn)delBtn.style.display=canEdit?'':'none';if(pinBtn)pinBtn.style.display=(e.data.isAdmin||(e.data.perms&&e.data.perms.pin))?'':'none';if(writeBtn)writeBtn.style.display=e.data.ok?'':'none';if(tagBtn){tagBtn.style.display=(e.data.isAdmin||(e.data.perms&&e.data.perms.tag))?'':'none';tagBtn.dataset.admin=e.data.isAdmin?'1':'';}if(setBtn)setBtn.style.display=(e.data.isAdmin||(e.data.perms&&e.data.perms.system))?'':'none';if(usersNav)usersNav.style.display=e.data.isAdmin?'':'none';if(pwdBtn){pwdBtn.style.display=e.data.ok?'':'none';pwdBtn.style.top=e.data.isAdmin?'102px':'58px';}window.__blogIsAdmin=!!e.data.isAdmin;if(window.__loadUserAdmin)window.__loadUserAdmin();}
+   if(e.data.type==='blog-auth'){if(e.data.ok)preloadVditor();var canEdit=!!e.data.ok&&(e.data.isAdmin||!el||String(e.data.userId||'')===String(el.getAttribute('data-author')||''));if(el)el.style.display=canEdit?'':'none';if(delBtn)delBtn.style.display=canEdit?'':'none';if(pinBtn)pinBtn.style.display=(e.data.isAdmin||(e.data.perms&&e.data.perms.pin))?'':'none';if(writeBtn)writeBtn.style.display=e.data.ok?'':'none';if(tagBtn){tagBtn.style.display=(e.data.isAdmin||(e.data.perms&&e.data.perms.tag))?'':'none';tagBtn.dataset.admin=e.data.isAdmin?'1':'';}if(setBtn)setBtn.style.display=(e.data.isAdmin||(e.data.perms&&e.data.perms.system))?'':'none';if(usersNav)usersNav.style.display=e.data.isAdmin?'':'none';if(imagesNav)imagesNav.style.display=(e.data.isAdmin||(e.data.perms&&e.data.perms.system))?'':'none';if(pwdBtn){pwdBtn.style.display=e.data.ok?'':'none';pwdBtn.style.top=(e.data.isAdmin?'146px':((e.data.perms&&e.data.perms.system)?'102px':'58px'));}window.__blogIsAdmin=!!e.data.isAdmin;if(window.__loadUserAdmin)window.__loadUserAdmin();}
    if(e.data.type==='blog-bridge-result'&&pending[e.data.reqId]){
     var p=pending[e.data.reqId];delete pending[e.data.reqId];
     if(e.data.ok)p.resolve(e.data.data);else p.reject(new Error(e.data.msg||'操作失败'));
@@ -2389,7 +2390,7 @@ const blogArticleScript = `<script>
    +'<div class="set-field"><label>站名</label><input type="text" id="bsSiteName" maxlength="60"></div>'
    +'<div class="set-field"><label>作者</label><input type="text" id="bsAuthor" maxlength="60"></div>'
    +'<div class="set-field"><label>简介</label><textarea id="bsBio" maxlength="200"></textarea></div>'
-   +'<div class="set-field"><label>头像</label><div class="set-avatar-row"><div class="set-avatar-prev" id="bsAvatarPrev">?</div><div class="set-avatar-main"><input type="text" id="bsAvatar" placeholder="https:// 或 /upload/blog/"><button type="button" class="set-upload" id="bsAvatarUpload">上传</button><input type="file" id="bsAvatarFile" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none"></div></div></div>'
+   +'<div class="set-field"><label>头像</label><div class="set-avatar-row"><div class="set-avatar-prev" id="bsAvatarPrev">?</div><div class="set-avatar-main"><input type="text" id="bsAvatar" placeholder="https:// 或 /upload/"><button type="button" class="set-upload" id="bsAvatarUpload">上传</button><input type="file" id="bsAvatarFile" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none"></div></div></div>'
    +'<div class="set-field"><label>GitHub 链接</label><input type="text" id="bsGithub" placeholder="https://github.com/"></div>'
    +'<div class="set-field"><label>页脚</label><input type="text" id="bsFooter" maxlength="200"></div>'
    +'<div class="set-field"><label>每页篇数</label><input type="number" id="bsPageSize" min="1" max="100"></div>'
@@ -2508,28 +2509,28 @@ function blogNotFound(req,res,cfg,viewer){
 <body>Not Found${blogViewerSyncScript(viewer)}</body></html>`);
 }
 const blogCover = c => { const s = String(c || '');
-  const md = [...s.matchAll(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/blog\/[^)\s]+)\)/g)];
+  const md = [...s.matchAll(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)/g)];
   for (const m of md) { if (blogImgAltParse(m[1]).base === '封面') return m[2]; }
   for (const m of md) { if (blogImgAltParse(m[1]).base !== '隐藏') return m[2]; }
   const tags = [...s.matchAll(/<img[^>]*>/gi)];
-  const tagSrc = t => { const u = t[0].match(/src=["'](https?:[^"']+|\/upload\/blog\/[^"']+)["']/i); return u ? u[1] : ''; };
+  const tagSrc = t => { const u = t[0].match(/src=["'](https?:[^"']+|\/upload\/[^"']+)["']/i); return u ? u[1] : ''; };
   const tagAlt = t => { const a = t[0].match(/alt=["']([^"']*)["']/i); return a ? a[1] : ''; };
   for (const t of tags) { if (blogImgAltParse(tagAlt(t)).base === '封面' && tagSrc(t)) return tagSrc(t); }
   for (const t of tags) { if (blogImgAltParse(tagAlt(t)).base !== '隐藏' && tagSrc(t)) return tagSrc(t); }
   return ''; };
 /* 列表卡片图片：按文档顺序提取 Markdown/HTML 图片，隐藏图不算，封面图算一张；同一张图去重（缩略图与原图归一化为同一张，外链的 WordPress 尺寸变体 -150x150 等也归一化）。
-   加载不出来的图不算数（只管列表卡片数图/取图，正文渲染不动）：本地图（/upload/blog/...，含旧域名下的同路径）须文件真实存在
-   （原图或其缩略图在即可，与 blogCoverThumb 实际渲染口径一致）；本站域名下非 /upload/blog/ 的路径（如旧 WordPress 的 /wp-content/...）
+   加载不出来的图不算数（只管列表卡片数图/取图，正文渲染不动）：本地图（/upload/...，含旧域名下的同路径）须文件真实存在
+   （原图或其缩略图在即可，与 blogCoverThumb 实际渲染口径一致）；本站域名下非 /upload/ 的路径（如旧 WordPress 的 /wp-content/...）
    本站不提供、必 404，不算；真外链图渲染时不逐个探活（同步 HTTP 会拖慢列表），按有效计，失效外链仍可能占位——取舍如此。 */
 const blogCardOwnHosts = cfg => { const set = new Set((cfg && cfg.legacyHosts) || []);
   const d = String((cfg && cfg.domain) || '').toLowerCase().replace(/^www\./, ''); if (d) set.add(d); return set; };
 const blogCardImgInfo = (src, cfg) => { const s = String(src || '').trim(); if (!s) return null;
   let rel = null;
-  if (s.startsWith('/upload/blog/')) rel = s.slice('/upload/blog/'.length);
+  if (s.startsWith('/upload/')) rel = s.slice('/upload/'.length);
   else if (/^https?:\/\//i.test(s)) { let u; try { u = new URL(s); } catch (e) { return null; }
     if (blogCardOwnHosts(cfg).has(u.hostname.toLowerCase().replace(/^www\./, ''))) {
-      if (!u.pathname.startsWith('/upload/blog/')) return null;
-      rel = u.pathname.slice('/upload/blog/'.length);
+      if (!u.pathname.startsWith('/upload/')) return null;
+      rel = u.pathname.slice('/upload/'.length);
     } else return { src: s, key: 'ext:' + (u.origin + u.pathname).replace(/-\d+x\d+(?=\.[a-z0-9]+$)/i, '') };
   } else return null;
   let dec; try { dec = decodeURIComponent(rel); } catch (e) { dec = rel; }
@@ -2538,7 +2539,7 @@ const blogCardImgInfo = (src, cfg) => { const s = String(src || '').trim(); if (
   let ok = imageExists(dec);
   if (!ok && !dec.startsWith('thumb/')) ok = imageExists('thumb/' + blogThumbName(path.basename(dec)));
   if (!ok) return null;
-  return { src: '/upload/blog/' + rel, key: 'local:' + path.basename(dec).replace(/\.[^.]+$/, '') }; };
+  return { src: '/upload/' + rel, key: 'local:' + path.basename(dec).replace(/\.[^.]+$/, '') }; };
 /* 封面宽图判定：本地封面图宽高比 >=2.0 算宽图，手机列表优先一张大图（见 blogPostCard）。
    blogPostCard 是同步渲染，用读文件头量尺寸（PNG/JPEG/GIF/WebP/BMP/SVG），结果按 路径+mtime+size 内存缓存；
    外链图量不到尺寸，按非宽图处理；缩略图引用先映射回原图再量（缩略图是 4:3 裁切，不能代表原图比例）。 */
@@ -2595,8 +2596,8 @@ function blogImageSizeFromHeader(buf) {
 }
 function blogCoverLocalRel(src) {
   const s = String(src || '').trim();
-  if (!s.startsWith('/upload/blog/')) return '';
-  let rel = s.slice('/upload/blog/'.length).split(/[?#]/)[0];
+  if (!s.startsWith('/upload/')) return '';
+  let rel = s.slice('/upload/'.length).split(/[?#]/)[0];
   try { rel = decodeURIComponent(rel); } catch (e) {}
   if (!rel || rel.includes('..') || rel.startsWith('/') || rel.includes('\\')) return '';
   if (rel.startsWith('thumb/')) {
@@ -2616,13 +2617,13 @@ function blogCoverIsWide(src) {
   return w > 0 && h > 0 && w / h >= 2;
 }
 const blogCardImages = (c, cfg) => { const s = String(c || ''); const out = []; const seen = new Set();
-  const re = /!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/blog\/[^)\s]+)\)|<img\b[^>]*>/gi;
+  const re = /!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)|<img\b[^>]*>/gi;
   let m;
   while ((m = re.exec(s))) {
     let alt = '', src = '';
     if (m[2]) { alt = m[1]; src = m[2]; }
     else {
-      const sm = m[0].match(/src=["'](https?:[^"']+|\/upload\/blog\/[^"']+)["']/i);
+      const sm = m[0].match(/src=["'](https?:[^"']+|\/upload\/[^"']+)["']/i);
       if (!sm) continue;
       const am = m[0].match(/alt=["']([^"']*)["']/i);
       src = sm[1]; alt = am ? am[1] : '';
@@ -3142,7 +3143,7 @@ router.post('/dns/blog/upload', auth, async (req, res) => {
     await blogMakeThumb(imgBuf, name, req.thumbFile && req.thumbFile.buffer);
     const _up = await me(req).catch(() => null);
     await blogRecordImageOwner(ym + '/' + name, _up && _up.id);
-    res.json({ ok: 1, url: '/upload/blog/' + ym + '/' + name });
+    res.json({ ok: 1, url: '/upload/' + ym + '/' + name });
     } catch (e) { res.status(500).json({ msg: e.message }); }
     resolve();
   }));
@@ -3410,7 +3411,7 @@ async function blogApiDownloadImage(rawUrl, referer = '', ownerId = 0) {
       { png:'image/png', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp' }[format],
       { w: dim.width, h: dim.height });
     await blogRecordImageOwner(ym + '/' + name, ownerId);
-    return '/upload/blog/' + ym + '/' + name;
+    return '/upload/' + ym + '/' + name;
   }
   throw blogApiErr(400, '图片下载失败');
 }
@@ -3451,11 +3452,11 @@ async function blogApiLocalizeContent(content, coverUrl, cfg, warnings, referer 
   const localByUrl = new Map();
   let externalCount = 0;
   for (const src of urls) {
-    if (src.startsWith('/upload/blog/')) { localByUrl.set(src, src); continue; }
+    if (src.startsWith('/upload/')) { localByUrl.set(src, src); continue; }
     let u = null;
     try { u = new URL(src); } catch (e) {}
     if (u && ownHosts.has(u.hostname.toLowerCase().replace(/^www\./, ''))
-        && u.pathname.startsWith('/upload/blog/')) {
+        && u.pathname.startsWith('/upload/')) {
       localByUrl.set(src, u.pathname);
       continue;
     }
@@ -3967,7 +3968,7 @@ async function blogForwardChooseCover(content) {
   const seen = new Set();
   const coverNoiseRe = /二维码|扫码|关注|点赞|转发|阅读原文/;
   for (const r of blogApiImageRefs(s)) {
-    if (!r.src.startsWith('/upload/blog/') || seen.has(r.src)) continue;
+    if (!r.src.startsWith('/upload/') || seen.has(r.src)) continue;
     if (blogImgAltParse(r.alt).base === '隐藏') continue;
     seen.add(r.src);
     const idx = s.indexOf(r.src);
@@ -4138,7 +4139,7 @@ router.post('/dns/blog-settings/avatar', auth, async (req, res) => {
         lum: req.body.lum, r: req.body.r, g: req.body.g, b: req.body.b,
       });
       await blogRecordImageOwner(ym + '/' + name, _su && _su.id);
-      res.json({ ok: 1, url: '/upload/blog/' + ym + '/' + name });
+      res.json({ ok: 1, url: '/upload/' + ym + '/' + name });
     } catch (e) { res.status(500).json({ msg: e.message }); }
     resolve();
   }));
@@ -4251,8 +4252,8 @@ router.get('/dns/blog/images', auth, wrap(async (req, res) => {
     const refs = refMap.get(key) || { posts: [], avatar: false };
     items.push({ key, name: path.basename(key), ym, size: info.size || 0,
       mtime: info.uploaded || 0,
-      url: '/upload/blog/' + key,
-      thumb: hasThumb ? '/upload/blog/thumb/' + thumbName : '/upload/blog/' + key,
+      url: '/upload/' + key,
+      thumb: hasThumb ? '/upload/thumb/' + thumbName : '/upload/' + key,
       used: refs.posts.length > 0 || refs.avatar, posts: refs.posts, avatar: refs.avatar });
     if (ym) months.add(ym);
   }
@@ -4623,11 +4624,12 @@ html.dark .img-card{background:#20242e;border-color:#333945}
 
 async function serveBlogImage(req, res) {
   let rel;
-  try { rel = decodeURIComponent(req.path.slice('/upload/blog/'.length)); }
+  const prefix = req.path.startsWith('/upload/blog/') ? '/upload/blog/' : '/upload/';
+  try { rel = decodeURIComponent(req.path.slice(prefix.length)); }
   catch { return res.status(404).type('text').send('Not Found'); }
   if (!blogImageAbsPath(rel)) return res.status(404).type('text').send('Not Found');
   const idx = await blogImageAccessIndex();
-  const key = await blogImageKeyFromUrl('/upload/blog/' + rel, idx.stemIndex);
+  const key = await blogImageKeyFromUrl('/upload/' + rel, idx.stemIndex);
   if (!key) return res.status(404).type('text').send('Not Found');
   const entry = idx.map.get(key);
   const isPublic = !!(entry && entry.public);
@@ -4667,7 +4669,7 @@ export async function handleBlogRequest(request, env, ctx) {
     const p = req.path;
     if (p === '/favicon.ico') {
       res.status(302).set('Location', '/blog-icon.svg').end('');
-    } else if (p.startsWith('/upload/blog/') && ['GET', 'HEAD'].includes(req.method)) {
+    } else if (p.startsWith('/upload/') && ['GET', 'HEAD'].includes(req.method)) {
       await serveBlogImage(req, res);
     } else if (p.startsWith('/api/auth/')) {
       await handleAuth(req, res);

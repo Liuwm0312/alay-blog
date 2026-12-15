@@ -24,7 +24,7 @@
 - D1 数据库，例如 `blog-db`
 - R2 存储桶，例如 `blog-images`
 
-图片不需要公开 R2 域名。Blog 通过 `/upload/blog/...` 从 R2 读取，
+图片不需要公开 R2 域名。Blog 通过 `/upload/...` 从 R2 读取，
 这样私密文章的图片也能做权限校验。
 
 ### 2. 创建 Pages 项目

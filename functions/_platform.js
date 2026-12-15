@@ -5,7 +5,7 @@
  * 原来运行在 Node.js + Express + MariaDB + 本地文件系统上。这里只把
  * 运行时替换为 Cloudflare Pages Functions + D1 + R2，尽量不改原业务代码：
  * - pool.query() 兼容 mysql2 的 [rows] / [{insertId,affectedRows}] 返回；
- * - 图片仍使用 /upload/blog/... 路径，文件存 R2，私密图继续走鉴权；
+ * - 图片仍使用 /upload/... 路径，文件存 R2，私密图继续走鉴权；
  * - 登录会话仍使用 blog_viewer HttpOnly Cookie。
  */
 import bcrypt from 'bcryptjs';
@@ -299,7 +299,7 @@ export const authMod = {
 
 /* ---------- R2 图片索引与存储 ---------- */
 export function imageRelFromPath(p) {
-  return String(p || '').replace(/^upload\/blog\//, '').replace(/^\/upload\/blog\//, '');
+  return String(p || '').replace(/^upload\/blog\//, '').replace(/^upload\//, '').replace(/^\/upload\//, '');
 }
 
 export async function loadImageIndex(force = false) {
@@ -311,7 +311,7 @@ export async function loadImageIndex(force = false) {
       let cursor;
       do {
         const page = await ENV.IMAGES.list({
-          prefix: 'upload/blog/', limit: 1000, cursor,
+          prefix: 'upload/', limit: 1000, cursor,
           include: ['customMetadata', 'httpMetadata'],
         });
         for (const obj of page.objects || []) {
@@ -347,7 +347,7 @@ export function allImages() { return imageIndex; }
 
 export async function putImage(rel, body, contentType, metadata = {}) {
   const cleanRel = String(rel).replace(/^\//, '');
-  const key = 'upload/blog/' + cleanRel;
+  const key = 'upload/' + cleanRel;
   const meta = {};
   for (const [k, v] of Object.entries(metadata || {})) {
     if (v !== undefined && v !== null && v !== '') meta[k] = String(v).slice(0, 200);
@@ -368,14 +368,14 @@ export async function putImage(rel, body, contentType, metadata = {}) {
 export async function deleteImageRel(rel) {
   const cleanRel = String(rel).replace(/^\//, '');
   if (!imageIndex.has(cleanRel)) return false;
-  await ENV.IMAGES.delete('upload/blog/' + cleanRel);
+  await ENV.IMAGES.delete('upload/' + cleanRel);
   imageIndex.delete(cleanRel);
   imageIndexAt = Date.now();
   return true;
 }
 
 export async function getImageObject(rel) {
-  return ENV.IMAGES.get('upload/blog/' + String(rel).replace(/^\//, ''));
+  return ENV.IMAGES.get('upload/' + String(rel).replace(/^\//, ''));
 }
 
 /* 原代码少量 path/fs 同步调用的最小兼容；真正的图片逻辑已改走 R2 索引。 */
@@ -390,8 +390,8 @@ export const path = {
 export const fs = {
   existsSync(p) {
     const s = String(p || '');
-    const i = s.indexOf('upload/blog/');
-    return i >= 0 ? imageExists(s.slice(i + 'upload/blog/'.length)) : false;
+    const i = s.indexOf('upload/');
+    return i >= 0 ? imageExists(s.slice(i + 'upload/'.length)) : false;
   },
   readdirSync() { return []; },
   statSync() { throw new Error('ENOENT'); },
