@@ -91,7 +91,8 @@ npm run deploy
 
 ## 发布 API
 
-先在站点设置中确认“发布 API 作者”，再生成 API Key。Key 只显示一次。
+发布 API 作者由环境变量 `BLOG_API_AUTHOR` 或站点配置 `apiAuthor` 决定（默认 `admin`）。
+管理员登录后调用 `POST /api/dns/blog-api-key` 生成 API Key，Key 只显示一次。
 
 ```bash
 curl https://your-domain.example/api/blog/ping \
