@@ -1,0 +1,17 @@
+name = "alay-blog"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-15"
+
+[vars]
+SITE_NAME = "alay's blog"
+SITE_URL = "https://alay.cc.cd"
+IMG_URL = "https://img.alay.cc.cd"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "alay-blog-db"
+database_id = "32404f0e-662b-4312-8ce8-038051c23f96"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "alay-blog-images"
