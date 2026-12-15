@@ -4592,7 +4592,7 @@ async function handleBlogImagesPage(req, res) {
 .img-tools button:disabled{opacity:.55}.img-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .img-card{position:relative;border:1px solid #ece7dd;border-radius:12px;overflow:hidden;background:#fff}
 .img-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:pointer}
-.img-badge{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}
+.img-badge{position:absolute;top:6px;right:6px;color:#fff;font-size:11px;padding:2px 8px;border-radius:999px}.img-badge.used{background:rgba(22,163,74,.38)}.img-badge.unused{background:rgba(220,38,38,.42)}
 .img-check{position:absolute;top:6px;left:6px;width:18px;height:18px}
 .img-del{position:absolute;right:6px;bottom:6px;border:none;background:rgba(220,38,38,.9);color:#fff;border-radius:6px;padding:3px 10px;cursor:pointer}
 .img-pager{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:18px 0 6px}
@@ -4626,7 +4626,7 @@ html.dark .img-card{background:#20242e;border-color:#333945}
     ym.innerHTML='<option value="">全部年月</option>'+(j.months||[]).map(function(m){return '<option'+(m===cur?' selected':'')+'>'+esc(m)+'</option>'}).join('');
     grid.innerHTML=items.map(function(it){
      return '<div class="img-card">'+(it.used?'':'<input type="checkbox" class="img-check" value="'+esc(it.key)+'">')+
-      '<span class="img-badge">'+(it.used?'使用中':'未使用')+'</span>'+
+      '<span class="img-badge '+(it.used?'used':'unused')+'">'+(it.used?'使用中':'未使用')+'</span>'+
       '<img src="'+esc(it.thumb)+'" data-url="'+esc(it.url)+'" title="'+esc(it.key)+'" loading="lazy">'+
       (it.used?'':'<button type="button" class="img-del" data-key="'+esc(it.key)+'">删除</button>')+'</div>';
     }).join('')||'<div style="color:#999">暂无图片</div>';
