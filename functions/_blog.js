@@ -134,8 +134,9 @@ async function blogImageReferenced(key, excludePostId, stemIndex) {
   } catch (e) { console.error('[blog] 引用检查失败（按仍被引用处理）', key, e.message); return true; }
   try {
     const cfg = await blogCfg();
-    if (cfg && cfg.avatar) {
-      const ak = await blogImageKeyFromUrl(cfg.avatar, stemIndex);
+    for (const u of [cfg && cfg.avatar, cfg && cfg.icon]) {
+      if (!u) continue;
+      const ak = await blogImageKeyFromUrl(u, stemIndex);
       if (ak && ak === key) return true;
     }
   } catch (e) {}
@@ -160,10 +161,11 @@ async function blogCleanupImages(removedKeys, excludePostId) {
 async function blogImageRefMap() {
   const map = new Map();
   const mark = (key, ref) => {
-    if (!map.has(key)) map.set(key, { posts: [], avatar: false });
+    if (!map.has(key)) map.set(key, { posts: [], avatar: false, icon: false });
     const r = map.get(key);
     if (ref.post) r.posts.push(ref.post);
     if (ref.avatar) r.avatar = true;
+    if (ref.icon) r.icon = true;
   };
   const stemIndex = await blogImageStemIndex();
   try {
@@ -178,6 +180,10 @@ async function blogImageRefMap() {
     if (cfg && cfg.avatar) {
       const ak = await blogImageKeyFromUrl(cfg.avatar, stemIndex);
       if (ak) mark(ak, { avatar: true });
+    }
+    if (cfg && cfg.icon) {
+      const ik = await blogImageKeyFromUrl(cfg.icon, stemIndex);
+      if (ik) mark(ik, { icon: true });
     }
   } catch (e) {}
   return map;
@@ -4249,12 +4255,12 @@ router.get('/dns/blog/images', auth, wrap(async (req, res) => {
     const ym = /^\d{4}-\d{2}\//.test(key) ? key.slice(0, 7) : '';
     const thumbName = blogThumbName(path.basename(key));
     const hasThumb = imageExists('thumb/' + thumbName);
-    const refs = refMap.get(key) || { posts: [], avatar: false };
+    const refs = refMap.get(key) || { posts: [], avatar: false, icon: false };
     items.push({ key, name: path.basename(key), ym, size: info.size || 0,
       mtime: info.uploaded || 0,
       url: '/upload/' + key,
       thumb: hasThumb ? '/upload/thumb/' + thumbName : '/upload/' + key,
-      used: refs.posts.length > 0 || refs.avatar, posts: refs.posts, avatar: refs.avatar });
+      used: refs.posts.length > 0 || refs.avatar || refs.icon, posts: refs.posts, avatar: refs.avatar, icon: refs.icon });
     if (ym) months.add(ym);
   }
   const qYm = String(req.query.ym || '');
@@ -4276,8 +4282,8 @@ router.post('/dns/blog/images/delete', auth, wrap(async (req, res) => {
   const deleted = [], failed = [], used = [];
   for (const key of keys) {
     if (key.startsWith('thumb/') || !blogImageAbsPath(key)) { failed.push({ key, msg: '路径不合法' }); continue; }
-    const refs = refMap.get(key) || { posts: [], avatar: false };
-    if ((refs.posts.length > 0 || refs.avatar) && !force) { used.push({ key, posts: refs.posts, avatar: refs.avatar }); continue; }
+    const refs = refMap.get(key) || { posts: [], avatar: false, icon: false };
+    if ((refs.posts.length > 0 || refs.avatar || refs.icon) && !force) { used.push({ key, posts: refs.posts, avatar: refs.avatar, icon: refs.icon }); continue; }
     try {
       const gone = await blogDeleteImageKey(key);
       if (gone.length) deleted.push(key);
