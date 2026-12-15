@@ -897,7 +897,7 @@ img,video,iframe{max-width:100%}
   .post.post-big .post-foot,.post.post-tri .post-foot{order:5;margin-top:0;padding-top:0}
 }
 `;
-const blogNav = (on,cfg) => `<header class="nav"><div class="nav-in"><a class="brand" href="${blogUrl(cfg,'/')}"><img src="${blogEsc(cfg.icon||'/blog-icon.svg')}" alt="" style="height:30px;width:30px;object-fit:contain;vertical-align:-8px;margin-right:8px;border-radius:6px"><span class="brand-name">${blogEsc((cfg&&cfg.siteName)||'Blog记事本')}</span></a><nav>
+const blogNav = (on,cfg) => `<header class="nav"><div class="nav-in"><a class="brand" href="${blogUrl(cfg,'/')}"><img src="${blogEsc(cfg.icon||'/blog-icon.png')}" alt="" style="height:30px;width:30px;object-fit:contain;vertical-align:-8px;margin-right:8px;border-radius:6px"><span class="brand-name">${blogEsc((cfg&&cfg.siteName)||'Blog记事本')}</span></a><nav>
 <a href="${blogUrl(cfg,'/')}" class="${on==='blog'?'on':''}">文章</a><a href="${blogUrl(cfg,'/archives')}" class="${on==='archive'?'on':''}">归档</a><a href="${blogUrl(cfg,'/tags')}" class="${on==='tags'?'on':''}">标签</a></nav><span class="nav-btns"><button class="nav-btn" id="blogLoginBtn" type="button" title="登录" aria-label="登录" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></button><button class="nav-btn" id="blogLogoutBtn" type="button" title="退出登录" aria-label="退出登录" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button><button class="nav-btn" id="blogSearchBtn" title="搜索" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><button class="nav-btn" id="blogThemeBtn" title="日/夜模式" aria-label="日/夜模式"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></span></div></header>`;
 const blogFoot = cfg => `<footer class="foot"><span>${blogEsc((cfg&&cfg.footer)||((cfg&&cfg.siteName)||'Blog记事本'))}</span><span><a href="${blogUrl(cfg,'/')}">文章</a> · <a href="${blogUrl(cfg,'/archives')}">归档</a> · <a href="${blogUrl(cfg,'/tags')}">标签</a> · <a href="${blogUrl(cfg,'/rss.xml')}">RSS</a></span></footer>`;
 const BLOG_THEME_INIT = `<script>(function(){var p=null;try{p=localStorage.getItem('blog-theme')}catch(e){}var dark=p==='dark'||(p!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark)})();</script>`;
@@ -2402,7 +2402,7 @@ const blogArticleScript = `<script>
    +'<div class="set-field"><label>页脚</label><input type="text" id="bsFooter" maxlength="200"></div>'
    +'<div class="set-field"><label>每页篇数</label><input type="number" id="bsPageSize" min="1" max="100"></div>'
    +'<div class="set-field"><label class="set-check"><input type="checkbox" id="bsDefaultPublic">新文章默认外网可见</label></div>'
-   +'<div class="set-field"><label>站点图标</label><input type="text" id="bsIcon" placeholder="/blog-icon.svg 或 https://…"></div>'
+   +'<div class="set-field"><label>站点图标</label><input type="text" id="bsIcon" placeholder="/blog-icon.png 或 https://…"></div>'
    +'<div class="set-btns"><a class="set-cancel" href="/images" style="text-decoration:none">贴图管理</a><button type="button" class="set-cancel" id="blogSetCancel">取消</button><button type="button" class="set-save" id="blogSetSave">保存</button></div></div>';
   document.body.appendChild(setMask);
   var setErr=setMask.querySelector('#blogSetErr'),setSave=setMask.querySelector('#blogSetSave'),savingSet=false;
@@ -2473,7 +2473,7 @@ function blogPage(req,res,all,on,title,mainHtml,extra,cfg){ cfg=cfg||BLOG_CFG_DF
   if(pageQ>1)seoPath+='?page='+pageQ;
   const canonical=origin?origin+seoPath:(req.protocol||'https')+'://'+req.get('host')+seoPath;
   const seoDesc=String(extra.seoDesc||cfg.bio||cfg.siteName||'').replace(/\s+/g,' ').trim().slice(0,160);
-  let seoImg=extra.seoImage||cfg.icon||'/blog-icon.svg';
+  let seoImg=extra.seoImage||cfg.icon||'/blog-icon.png';
   if(seoImg.startsWith('/'))seoImg=(origin||((req.protocol||'https')+'://'+req.get('host')))+seoImg;
   const seoType=extra.seoType||'website';
   const fullTitle=title+' · '+cfg.siteName;
@@ -2498,7 +2498,7 @@ function blogPage(req,res,all,on,title,mainHtml,extra,cfg){ cfg=cfg||BLOG_CFG_DF
   res.set('Cache-Control',(extra.viewer||all.some(blogIsPrivatePost))?'private, no-store':'no-cache');
   res.type('html').send(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="${blogEsc(cfg.icon||'/blog-icon.svg')}">
+<link rel="icon" href="${blogEsc(cfg.icon||'/blog-icon.png')}">
 <link rel="alternate" type="application/rss+xml" title="${blogEsc(cfg.siteName)} RSS" href="${blogUrl(cfg,'/rss.xml')}">
 <title>${blogEsc(title)} · ${blogEsc(cfg.siteName)}</title>
 ${seoHead}${BLOG_THEME_INIT}<style>${BLOG_CSS}</style></head>
@@ -2813,7 +2813,7 @@ async function handlePublicBlog(req, res) {
 <div class="art-sub">${blogMetaLine(p)}${blogSplitTags(p.category).map(t=>'<a class="tag" href="'+blogUrl(cfg,'/tags/'+encodeURIComponent(t))+'"># '+blogEsc(t)+'</a>').join('')}<button type="button" class="edit-link" id="editLink" data-id="${p.id}" data-author="${p.author_id || 0}" style="display:none">编辑</button><button type="button" class="delete-link" id="deleteLink" data-id="${p.id}" style="display:none">删除</button></div></div><div class="delete-mask" id="blogDeleteMask"><div class="delete-box" role="dialog" aria-modal="true" aria-label="删除文章"><h3>删除文章</h3><p>确定删除《<span id="blogDeleteTitle"></span>》吗？删除后无法恢复。</p><div class="delete-err" id="blogDeleteErr"></div><div class="delete-btns"><button type="button" class="delete-cancel" id="blogDeleteCancel">取消</button><button type="button" class="delete-confirm" id="blogDeleteConfirm">删除</button></div></div></div>
 <div class="inline-edit" id="inlineEdit"><div class="ie-forward-row"><input id="ieForwardUrl" placeholder="贴上原文链接，点生成文章" autocomplete="off"><button type="button" class="ie-forward-btn" id="ieForwardBtn">生成文章</button></div><div class="ie-row"><input id="ieTitle" placeholder="文章标题"><span class="ie-tag-wrap"><input id="ieTag" class="ie-tag" placeholder="点选已有标签，或输入新标签" autocomplete="off"><span class="ie-tag-panel" id="ieTagPanel"></span></span></div><div id="ieVditor"></div><div class="ie-btns"><span class="ie-msg" id="ieMsg"></span><button type="button" class="ie-btn" id="ieCancel">取消</button><button type="button" class="ie-btn primary" id="ieSave">保存</button></div></div>
 <article class="body">${articleHtml}</article></div>${pager}</section>`,
-{toc:rendered.toc,script:true,write:true,viewer,noindex:blogIsPrivatePost(p),seoType:'article',seoDesc:blogPlain(p.content).slice(0,120),seoImage:blogCover(p.content)||cfg.icon||'/blog-icon.svg',post:p},cfg);
+{toc:rendered.toc,script:true,write:true,viewer,noindex:blogIsPrivatePost(p),seoType:'article',seoDesc:blogPlain(p.content).slice(0,120),seoImage:blogCover(p.content)||cfg.icon||'/blog-icon.png',post:p},cfg);
 }
 router.handlePublicBlog = handlePublicBlog;
 async function handleBlogAuthCheck(req,res){
@@ -4674,7 +4674,7 @@ export async function handleBlogRequest(request, env, ctx) {
     await loadImageIndex();
     const p = req.path;
     if (p === '/favicon.ico') {
-      res.status(302).set('Location', '/blog-icon.svg').end('');
+      res.status(302).set('Location', '/blog-icon.png').end('');
     } else if (p.startsWith('/upload/') && ['GET', 'HEAD'].includes(req.method)) {
       await serveBlogImage(req, res);
     } else if (p.startsWith('/api/auth/')) {

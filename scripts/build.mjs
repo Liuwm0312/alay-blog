@@ -1,4 +1,4 @@
-import { cp, mkdir, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,4 +32,7 @@ for (const file of files) {
   await cp(path.join(src, file), to);
 }
 await cp(path.join(src, 'images'), path.join(dest, 'images'), { recursive: true });
+// 默认站点图标（AI 图标）以 base64 存仓库，构建时生成 public/blog-icon.png
+const iconB64 = await readFile(path.join(root, 'scripts', 'blog-icon.b64'), 'utf8');
+await writeFile(path.join(root, 'public', 'blog-icon.png'), Buffer.from(iconB64, 'base64'));
 console.log('Vditor assets copied to public/js/vendor/vditor/dist');
