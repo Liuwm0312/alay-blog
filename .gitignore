@@ -1,7 +1,6 @@
 node_modules/
 .wrangler/
 .dev.vars
-.env
-.env.*
-!.env.example
+wrangler.toml
+public/js/vendor/
 .DS_Store

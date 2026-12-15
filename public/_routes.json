@@ -1,1 +1,5 @@
-{"exclude":["/assets/*","/favicon.svg"],"include":["/*"],"version":1}
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": ["/js/*", "/blog-icon.svg", "/favicon.svg"]
+}
