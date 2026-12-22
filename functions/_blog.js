@@ -1338,6 +1338,28 @@ const blogVideoScript = `<script>
   btn.type='button';btn.setAttribute('aria-label','静音开关');
   btn.style.cssText='position:absolute;right:10px;bottom:10px;width:36px;height:36px;border:none;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;z-index:2';
   btn.innerHTML=ICON_OFF;wrap.appendChild(btn);
+  /* 封面：没设 poster 时用正文第一张图；缓冲转圈：waiting/stalled 显示，playing 隐藏 */
+  if(!v.getAttribute('poster')){
+   var firstImg=document.querySelector('article.body img');
+   if(firstImg)v.setAttribute('poster',firstImg.currentSrc||firstImg.src);
+  }
+  if(!document.getElementById('blog-video-spin-css')){
+   var st=document.createElement('style');st.id='blog-video-spin-css';
+   st.textContent='@keyframes blogVideoSpin{to{transform:rotate(360deg)}}';
+   document.head.appendChild(st);
+  }
+  var spin=document.createElement('div');
+  spin.style.cssText='position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;animation:blogVideoSpin .8s linear infinite;pointer-events:none;z-index:2;display:none;filter:drop-shadow(0 1px 4px rgba(0,0,0,.5))';
+  wrap.appendChild(spin);
+  function showSpin(){spin.style.display='block';}
+  function hideSpin(){spin.style.display='none';}
+  v.addEventListener('waiting',showSpin);
+  v.addEventListener('stalled',showSpin);
+  v.addEventListener('loadstart',showSpin);
+  v.addEventListener('playing',hideSpin);
+  v.addEventListener('canplay',hideSpin);
+  v.addEventListener('pause',hideSpin);
+  v.addEventListener('error',hideSpin);
   function sync(){btn.innerHTML=v.muted?ICON_OFF:ICON_ON;}
   btn.addEventListener('click',function(e){
    e.stopPropagation();e.preventDefault();
@@ -1388,6 +1410,10 @@ const blogVideoScript = `<script>
    });
   },{threshold:[0,0.5,1]});
   vids.forEach(function(v){io.observe(v);});
+  var preIO=new IntersectionObserver(function(es){
+   es.forEach(function(e){if(e.isIntersecting){e.target.preload='auto';preIO.unobserve(e.target);}});
+  },{rootMargin:'600px'});
+  vids.forEach(function(v){preIO.observe(v);});
  }
 })();
 </script>`;
