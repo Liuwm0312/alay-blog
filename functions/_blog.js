@@ -191,7 +191,7 @@ async function blogImageRefMap() {
 function blogClean(html) {
   return sanitizeHtml(String(html || ''), {
     allowedTags: ['p','br','b','strong','i','em','u','s','h1','h2','h3','h4','blockquote','ul','ol','li','a','img','video','pre','code','hr','span','div','table','thead','tbody','tr','td','th'],
-    allowedAttributes: { a: ['href','target','rel'], img: ['src','alt','style'], video: ['src','controls','preload','playsinline','style'], '*': ['style'] },
+    allowedAttributes: { a: ['href','target','rel'], img: ['src','alt','style'], video: ['src','controls','preload','playsinline','muted','loop','style'], '*': ['style'] },
     allowedSchemes: ['http','https'],
     allowedStyles: { '*': { 'text-align': [/^(left|center|right)$/], 'max-width': [/^100%$/], 'color': [/^#[0-9a-fA-F]{3,8}$/, /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/] } },
     transformTags: { a: (t, a) => ({ tagName: 'a', attribs: { href: a.href || '#', target: '_blank', rel: 'noopener' } }),
@@ -219,7 +219,7 @@ function blogMdHtml(t) {
   s = s.replace(/(^|\n)(`{3,})[^\n]*\n([\s\S]*?)\n\2(?=\n|$)/g,(m,prefix,fence,c)=>{codeBlocks.push(c);return prefix+'\u0003'+(codeBlocks.length-1)+'\u0004';});
   const inline = x => { const codes=[]; x=x.replace(/`([^`]+)`/g,(m,c)=>{codes.push(c);return '\u0001'+(codes.length-1)+'\u0002';}); return x
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/~~([^~]+)~~/g,'<s>$1</s>')
-    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)/g,(m,alt,src)=>{const p=blogImgAltParse(alt);if(p.base==='封面'||p.base==='隐藏')return '';if(/\.mp4$/i.test(src))return `<video src="${src}" controls preload="metadata" playsinline style="width:100%;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);display:block;margin:18px auto"></video>`;return `<img src="${src}" alt="${p.base}" style="width:auto;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);max-height:900px;height:auto;display:block;margin:18px auto">`;})
+    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)/g,(m,alt,src)=>{const p=blogImgAltParse(alt);if(p.base==='封面'||p.base==='隐藏')return '';if(/\.mp4$/i.test(src))return `<video src="${src}" muted loop preload="metadata" playsinline style="width:100%;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);display:block;margin:18px auto"></video>`;return `<img src="${src}" alt="${p.base}" style="width:auto;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);max-height:900px;height:auto;display:block;margin:18px auto">`;})
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/(?<![\w"'=>\(])(https?:\/\/[^\s<]+)/g,(m,u)=>{const t=u.match(/[，。；：、）】》」』]+$/);const url=t?u.slice(0,-t[0].length):u;return '<a href="'+url+'" target="_blank" rel="noopener">'+url+'</a>'+(t?t[0]:'');}).replace(/\u0001(\d+)\u0002/g,(m,i)=>'<code>'+codes[+i]+'</code>'); };
   let html='', inUl=false, inOl=false, inTable=false, pendingRow=null;
@@ -1320,6 +1320,38 @@ function blogToc(html){
   const toc=items.length?`<div class="card toc"><h3>目录</h3>${items.map(x=>`<a class="lv${x.lv-minLv+2}" href="#${x.id}">${blogEsc(x.text)}</a>`).join('')}</div>`:'';
   return {html:out,toc};
 }
+/* 正文视频推特式播放：划入可视区自动无声循环播放，划出暂停；点视频全屏有声播放，退出全屏回到页面恢复无声 */
+const blogVideoScript = `<script>
+(function(){
+ var vids=Array.prototype.slice.call(document.querySelectorAll('article.body video'));
+ if(!vids.length)return;
+ vids.forEach(function(v){
+  v.muted=true;v.loop=true;v.playsInline=true;v.removeAttribute('controls');
+  v.style.cursor='pointer';
+  v.addEventListener('click',function(){
+   v.muted=false;v.controls=true;
+   var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});
+   if(v.requestFullscreen){var fp=v.requestFullscreen();if(fp&&fp.catch)fp.catch(function(){});}
+   else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();
+  });
+  v.addEventListener('webkitendfullscreen',function(){v.muted=true;v.controls=false;});
+ });
+ document.addEventListener('fullscreenchange',function(){
+  if(!document.fullscreenElement)vids.forEach(function(v){v.muted=true;v.controls=false;});
+ });
+ if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){
+   es.forEach(function(e){
+    var v=e.target;
+    if(document.fullscreenElement===v)return;
+    if(e.isIntersecting&&e.intersectionRatio>=0.5){v.muted=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}
+    else v.pause();
+   });
+  },{threshold:[0,0.5,1]});
+  vids.forEach(function(v){io.observe(v);});
+ }
+})();
+</script>`;
 /* 文章图片灯箱：点击正文图片弹出查看，滚轮/双击/双指缩放，拖动平移，左右切换 */
 const blogLightboxScript = `<script>
 (function(){
@@ -2526,7 +2558,7 @@ function blogPage(req,res,all,on,title,mainHtml,extra,cfg){ cfg=cfg||BLOG_CFG_DF
 ${seoHead}${BLOG_THEME_INIT}<style>${BLOG_CSS}</style></head>
 <body>${blogNav(on,cfg)}<main class="layout${extra&&extra.home?' layout-home':''}">${blogSide(all,null,cfg)}
 ${main}
-${extra&&extra.toc?`<aside class="toc-rail">${extra.toc}</aside>`:''}</main>${blogFoot(cfg)}${blogViewerSyncScript(extra.viewer)}${blogWidgets(all,cfg)}${blogArticleScript}${blogLightboxScript}</body></html>`);
+${extra&&extra.toc?`<aside class="toc-rail">${extra.toc}</aside>`:''}</main>${blogFoot(cfg)}${blogViewerSyncScript(extra.viewer)}${blogWidgets(all,cfg)}${blogArticleScript}${blogLightboxScript}${blogVideoScript}</body></html>`);
 }
 function blogNotFound(req,res,cfg,viewer){
   res.set('Cache-Control','private, no-store');
