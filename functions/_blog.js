@@ -1353,6 +1353,26 @@ const blogVideoScript = `<script>
   });
   v.addEventListener('webkitendfullscreen',function(){v.controls=false;});
  });
+ /* 音量键解除静音（尽力而为：部分安卓浏览器会把音量键/音量变化传给页面；iPhone 网页拿不到系统音量键） */
+ function unmuteVisible(){
+  vids.forEach(function(v){
+   var r=v.getBoundingClientRect();
+   if(r.bottom>0&&r.top<window.innerHeight&&!v.paused){
+    v.muted=false;v.dataset.userSound='1';
+    var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});
+   }
+  });
+ }
+ document.addEventListener('keydown',function(e){
+  if(e.key==='AudioVolumeUp'||e.key==='VolumeUp')unmuteVisible();
+ });
+ vids.forEach(function(v){
+  var lastVol=v.volume;
+  v.addEventListener('volumechange',function(){
+   if(v.muted&&v.volume>lastVol)unmuteVisible();
+   lastVol=v.volume;
+  });
+ });
  document.addEventListener('fullscreenchange',function(){
   if(!document.fullscreenElement)vids.forEach(function(v){v.controls=false;});
  });
