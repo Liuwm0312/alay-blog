@@ -191,7 +191,7 @@ async function blogImageRefMap() {
 function blogClean(html) {
   return sanitizeHtml(String(html || ''), {
     allowedTags: ['p','br','b','strong','i','em','u','s','h1','h2','h3','h4','blockquote','ul','ol','li','a','img','video','pre','code','hr','span','div','table','thead','tbody','tr','td','th'],
-    allowedAttributes: { a: ['href','target','rel'], img: ['src','alt','style'], video: ['src','controls','preload','playsinline','muted','loop','style'], '*': ['style'] },
+    allowedAttributes: { a: ['href','target','rel'], img: ['src','alt','style'], video: ['src','controls','preload','playsinline','muted','loop','poster','style'], '*': ['style'] },
     allowedSchemes: ['http','https'],
     allowedStyles: { '*': { 'text-align': [/^(left|center|right)$/], 'max-width': [/^100%$/], 'color': [/^#[0-9a-fA-F]{3,8}$/, /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/] } },
     transformTags: { a: (t, a) => ({ tagName: 'a', attribs: { href: a.href || '#', target: '_blank', rel: 'noopener' } }),
@@ -219,7 +219,7 @@ function blogMdHtml(t) {
   s = s.replace(/(^|\n)(`{3,})[^\n]*\n([\s\S]*?)\n\2(?=\n|$)/g,(m,prefix,fence,c)=>{codeBlocks.push(c);return prefix+'\u0003'+(codeBlocks.length-1)+'\u0004';});
   const inline = x => { const codes=[]; x=x.replace(/`([^`]+)`/g,(m,c)=>{codes.push(c);return '\u0001'+(codes.length-1)+'\u0002';}); return x
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/~~([^~]+)~~/g,'<s>$1</s>')
-    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)/g,(m,alt,src)=>{const p=blogImgAltParse(alt);if(p.base==='封面'||p.base==='隐藏')return '';if(/\.mp4$/i.test(src))return `<video src="${src}" muted loop preload="metadata" playsinline style="width:100%;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);display:block;margin:18px auto"></video>`;return `<img src="${src}" alt="${p.base}" style="width:auto;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);max-height:900px;height:auto;display:block;margin:18px auto">`;})
+    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)/g,(m,alt,src)=>{const p=blogImgAltParse(alt);if(p.base==='封面'||p.base==='隐藏')return '';if(/\.mp4$/i.test(src)){const poster=p.base.startsWith('poster:')?p.base.slice(7):'';return `<video src="${src}"${poster?` poster="${poster}"`:''} muted loop preload="metadata" playsinline style="width:100%;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);display:block;margin:18px auto"></video>`;}return `<img src="${src}" alt="${p.base}" style="width:auto;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);max-height:900px;height:auto;display:block;margin:18px auto">`;})
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/(?<![\w"'=>\(])(https?:\/\/[^\s<]+)/g,(m,u)=>{const t=u.match(/[，。；：、）】》」』]+$/);const url=t?u.slice(0,-t[0].length):u;return '<a href="'+url+'" target="_blank" rel="noopener">'+url+'</a>'+(t?t[0]:'');}).replace(/\u0001(\d+)\u0002/g,(m,i)=>'<code>'+codes[+i]+'</code>'); };
   let html='', inUl=false, inOl=false, inTable=false, pendingRow=null;
