@@ -1621,7 +1621,7 @@ const blogArticleScript = `<script>
   if(file.size>(isVideo?50:10)*1024*1024)return ieMsg(isVideo?'视频不能超过50MB':'图片不能超过10MB');
   ieMsg(isVideo?'视频上传中…':'图片上传中…');
   file.arrayBuffer().then(function(buf){
-   return bridgeCall('upload',{name:file.name||'paste.png',type:file.type,data:buf,post_id:isNew?0:POST_ID},[buf]);
+   return bridgeCall('upload',{name:file.name||'paste.png',type:file.type,data:buf,post_id:isNew?0:POST_ID},[buf],file.type==='video/mp4'?300000:60000);
   }).then(function(r){
    ieMsg('');
    if(vditor)vditor.insertValue('\\n\\n![]('+r.url+')\\n\\n');
