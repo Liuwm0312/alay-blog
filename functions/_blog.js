@@ -53,7 +53,7 @@ const blogCoverThumb = cover => {
    正文引用的本地图片归一化为原图相对键（如 2026-12/abc.png）：
    /upload/YYYY-MM/名、/upload/名、/upload/thumb/名 三种引用都支持，
    thumb 引用按同名原图（同 stem）映射回原图；外链图片一律忽略。 */
-const BLOG_IMG_EXT = /\.(png|jpe?g|gif|webp)$/i;
+const BLOG_IMG_EXT = /\.(png|jpe?g|gif|webp|mp4)$/i;
 async function blogImageStemIndex() {
   const map = new Map();
   await loadImageIndex();
@@ -190,8 +190,8 @@ async function blogImageRefMap() {
 }
 function blogClean(html) {
   return sanitizeHtml(String(html || ''), {
-    allowedTags: ['p','br','b','strong','i','em','u','s','h1','h2','h3','h4','blockquote','ul','ol','li','a','img','pre','code','hr','span','div','table','thead','tbody','tr','td','th'],
-    allowedAttributes: { a: ['href','target','rel'], img: ['src','alt','style'], '*': ['style'] },
+    allowedTags: ['p','br','b','strong','i','em','u','s','h1','h2','h3','h4','blockquote','ul','ol','li','a','img','video','pre','code','hr','span','div','table','thead','tbody','tr','td','th'],
+    allowedAttributes: { a: ['href','target','rel'], img: ['src','alt','style'], video: ['src','controls','preload','playsinline','style'], '*': ['style'] },
     allowedSchemes: ['http','https'],
     allowedStyles: { '*': { 'text-align': [/^(left|center|right)$/], 'max-width': [/^100%$/], 'color': [/^#[0-9a-fA-F]{3,8}$/, /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/] } },
     transformTags: { a: (t, a) => ({ tagName: 'a', attribs: { href: a.href || '#', target: '_blank', rel: 'noopener' } }),
@@ -219,7 +219,7 @@ function blogMdHtml(t) {
   s = s.replace(/(^|\n)(`{3,})[^\n]*\n([\s\S]*?)\n\2(?=\n|$)/g,(m,prefix,fence,c)=>{codeBlocks.push(c);return prefix+'\u0003'+(codeBlocks.length-1)+'\u0004';});
   const inline = x => { const codes=[]; x=x.replace(/`([^`]+)`/g,(m,c)=>{codes.push(c);return '\u0001'+(codes.length-1)+'\u0002';}); return x
     .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/~~([^~]+)~~/g,'<s>$1</s>')
-    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)/g,(m,alt,src)=>{const p=blogImgAltParse(alt);if(p.base==='封面'||p.base==='隐藏')return '';return `<img src="${src}" alt="${p.base}" style="width:auto;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);max-height:900px;height:auto;display:block;margin:18px auto">`;})
+    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+|\/upload\/[^)\s]+)\)/g,(m,alt,src)=>{const p=blogImgAltParse(alt);if(p.base==='封面'||p.base==='隐藏')return '';if(/\.mp4$/i.test(src))return `<video src="${src}" controls preload="metadata" playsinline style="width:100%;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);display:block;margin:18px auto"></video>`;return `<img src="${src}" alt="${p.base}" style="width:auto;max-width:min(${BLOG_IMG_CAP_PX[p.width]}px,100%);max-height:900px;height:auto;display:block;margin:18px auto">`;})
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/(?<![\w"'=>\(])(https?:\/\/[^\s<]+)/g,(m,u)=>{const t=u.match(/[，。；：、）】》」』]+$/);const url=t?u.slice(0,-t[0].length):u;return '<a href="'+url+'" target="_blank" rel="noopener">'+url+'</a>'+(t?t[0]:'');}).replace(/\u0001(\d+)\u0002/g,(m,i)=>'<code>'+codes[+i]+'</code>'); };
   let html='', inUl=false, inOl=false, inTable=false, pendingRow=null;
@@ -1616,15 +1616,16 @@ const blogArticleScript = `<script>
   document.head.appendChild(sc);
  }
  function uploadFile(file){
-  if(!file||String(file.type||'').indexOf('image/')!==0)return;
-  if(file.size>10*1024*1024)return ieMsg('图片不能超过10MB');
-  ieMsg('图片上传中…');
+  var isVideo=file&&file.type==='video/mp4';
+  if(!file||(!isVideo&&String(file.type||'').indexOf('image/')!==0))return;
+  if(file.size>(isVideo?50:10)*1024*1024)return ieMsg(isVideo?'视频不能超过50MB':'图片不能超过10MB');
+  ieMsg(isVideo?'视频上传中…':'图片上传中…');
   file.arrayBuffer().then(function(buf){
    return bridgeCall('upload',{name:file.name||'paste.png',type:file.type,data:buf,post_id:isNew?0:POST_ID},[buf]);
   }).then(function(r){
    ieMsg('');
    if(vditor)vditor.insertValue('\\n\\n![]('+r.url+')\\n\\n');
-  }).catch(function(e){ieMsg('图片上传失败：'+e.message)});
+  }).catch(function(e){ieMsg('上传失败：'+e.message)});
  }
  /* 图片菜单（同后台：设为封面/内容页隐藏/宽度上限60%·80%·100%·120%，写入 alt 标记） */
  var imgSel=null,imgOverlay=null,imgForce=null,imgObserver=null,imgCommitToken=0;
@@ -1998,7 +1999,7 @@ const blogArticleScript = `<script>
      'quote','line','code','inline-code','insert-before','insert-after','|',
      'upload','table','|','undo','redo','|',
      'edit-mode','both','preview','outline','fullscreen'],
-    upload:{accept:'image/png,image/jpeg,image/gif,image/webp',multiple:true,
+    upload:{accept:'image/png,image/jpeg,image/gif,image/webp,video/mp4',multiple:true,
      handler:function(files){[].slice.call(files).forEach(uploadFile);return null}},
     input:function(){setTimeout(function(){applyImgWidths();colorDisplay();ieTocUpdate()},150)},
     after:function(){ieFitHeight();ieFitWatch();try{ieMsg('')}catch(e){}try{imgBind()}catch(e){}try{applyImgWidths()}catch(e){}try{colorDisplay()}catch(e){}try{ieStickyBind()}catch(e){}ieFitHeight();ieFitWatch();requestAnimationFrame(ieFitHeight);setTimeout(ieFitHeight,300);setTimeout(ieFitWatch,1000);try{if(vditor&&window.innerWidth>700)vditor.focus()}catch(e){}ieTocUpdate();setTimeout(ieTocUpdate,600)}
@@ -2990,7 +2991,7 @@ async function handleBlogAuthCheck(req,res){
   function processImage(p,makeThumb){
    return new Promise(function(resolve){
     var blob=new Blob([p.data],{type:p.type});
-    if(p.type==='image/gif'||!window.createImageBitmap){resolve({blob:blob,thumb:null,meta:{}});return}
+    if(p.type==='image/gif'||p.type==='video/mp4'||!window.createImageBitmap){resolve({blob:blob,thumb:null,meta:{}});return}
     createImageBitmap(blob).then(function(bmp){
      var scale=Math.min(1,1080/bmp.width);
      var w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale));
@@ -3022,9 +3023,9 @@ async function handleBlogAuthCheck(req,res){
    });
   }
   if(action==='upload'){
-   var types=['image/png','image/jpeg','image/gif','image/webp'];
-   if(types.indexOf(p.type)<0)return Promise.reject(new Error('仅支持 png/jpg/gif/webp 图片'));
-   if(!p.data||p.data.byteLength>10*1024*1024)return Promise.reject(new Error('图片不能超过10MB'));
+   var types=['image/png','image/jpeg','image/gif','image/webp','video/mp4'];
+   if(types.indexOf(p.type)<0)return Promise.reject(new Error('仅支持 png/jpg/gif/webp 图片或 mp4 视频'));
+   if(!p.data||p.data.byteLength>(p.type==='video/mp4'?50:10)*1024*1024)return Promise.reject(new Error(p.type==='video/mp4'?'视频不能超过50MB':'图片不能超过10MB'));
    return processImage(p,true).then(function(pr){
     var fd=new FormData();
     fd.append('post_id',String(p.post_id||0));
@@ -3151,14 +3152,14 @@ router.delete('/dns/blog-users/:uid', auth, wrap(async (req, res) => {
 router.post('/dns/blog/upload', auth, async (req, res) => {
   await new Promise(resolve => blogUpload.single('file')(req, res, async err => {
     if (err) { res.status(400).json({ msg: err.code === 'LIMIT_FILE_SIZE' ? '图片不能超过10MB' : err.message }); resolve(); return; }
-    if (!req.file) { res.status(400).json({ msg: '仅支持 png/jpg/gif/webp 图片' }); resolve(); return; }
+    if (!req.file) { res.status(400).json({ msg: '仅支持 png/jpg/gif/webp 图片或 mp4 视频' }); resolve(); return; }
     try {
     const postId = parseInt((req.body && req.body.post_id) || req.query.post_id, 10) || 0;
     if (postId) {
       const [[post]] = await pool.query('SELECT * FROM blog_posts WHERE id=?', [postId]);
       if (!post || !await canEditBlog(req, post)) { res.status(403).json({ msg: '只能编辑自己的文章' }); resolve(); return; }
     }
-    const ext = { 'image/png':'.png','image/jpeg':'.jpg','image/gif':'.gif','image/webp':'.webp' }[req.file.mimetype];
+    const ext = { 'image/png':'.png','image/jpeg':'.jpg','image/gif':'.gif','image/webp':'.webp','video/mp4':'.mp4' }[req.file.mimetype];
     const name = Date.now().toString(36) + crypto.randomBytes(6).toString('hex') + ext;
     const ym = await blogUploadYm(postId);
     const imgBuf = await blogCapImageWidth(req.file.buffer);
@@ -4461,11 +4462,11 @@ async function parseRequest(request) {
             };
             if (k === 'thumb') req.thumbFile = file;
             else if (k === 'file') {
-              if (file.size > 10 * 1024 * 1024) {
-                const e = new Error('图片不能超过10MB');
+              if (file.size > (file.mimetype === 'video/mp4' ? 50 : 10) * 1024 * 1024) {
+                const e = new Error(file.mimetype === 'video/mp4' ? '视频不能超过50MB' : '图片不能超过10MB');
                 e.code = 'LIMIT_FILE_SIZE';
                 req.uploadError = e;
-              } else if (['image/png', 'image/jpeg', 'image/gif', 'image/webp'].includes(file.mimetype)) {
+              } else if (['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'video/mp4'].includes(file.mimetype)) {
                 req.file = file;
               }
             }
