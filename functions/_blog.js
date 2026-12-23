@@ -275,8 +275,9 @@ const blogDateMd = ts => { const d = new Date((ts || 0) * 1000);
 const BLOG_META_ICONS = {
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
-  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>' };
-const blogMetaLine = p => `<span class="mi">${BLOG_META_ICONS.cal}${blogDateCn(p.created_at || p.updated_at)}</span>${p.author_name ? `<span class="mi">${BLOG_META_ICONS.user}${blogEsc(p.author_name)}</span>` : ''}`;
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>' };
+const blogMetaLine = p => `<span class="mi">${BLOG_META_ICONS.cal}${blogDateCn(p.created_at || p.updated_at)}</span>${p.author_name ? `<span class="mi">${BLOG_META_ICONS.user}${blogEsc(p.author_name)}</span>` : ''}<span class="mi">${BLOG_META_ICONS.eye}${Number(p.views || 0)} 阅读</span>`;
 const blogSplitTags = v => [...new Set(String(v || '').split(/[,，、/|]/).map(x => x.trim()).filter(Boolean))];
 const blogNormalizeCategory = v => blogSplitTags(v).join(', ').slice(0, 120) || '未分类';
 /* 标签顺序存 blog_settings id=2（JSON 数组）；未排过的新标签排最后 */
@@ -2911,6 +2912,10 @@ async function handlePublicBlog(req, res) {
   const id = parseInt(req.params.id, 10);
   const p = all.find(x=>x.id===id);
   if (!p) return blogNotFound(req,res,cfg,viewer);
+  /* 阅读计数：打开文章页 +1（常见爬虫不计） */
+  if (!/bot|crawl|spider|slurp|bingpreview|facebookexternalhit/i.test(req.get('user-agent') || '')) {
+    try { await pool.query('UPDATE blog_posts SET views=COALESCE(views,0)+1 WHERE id=?', [id]); p.views = Number(p.views || 0) + 1; } catch (e) {}
+  }
   const byTime=[...all].sort((a,b)=>((b.created_at||b.updated_at||0)-(a.created_at||a.updated_at||0))||(b.id-a.id));
   const idx = byTime.findIndex(x=>x.id===id);
   const newer = idx>0 ? byTime[idx-1] : null;

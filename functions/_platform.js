@@ -62,7 +62,8 @@ const DDL = [
     created_at INTEGER,
     updated_at INTEGER,
     public_visible INTEGER DEFAULT 0,
-    pinned INTEGER DEFAULT 0
+    pinned INTEGER DEFAULT 0,
+    views INTEGER DEFAULT 0
   )`,
   `CREATE TABLE IF NOT EXISTS blog_settings (
     id INTEGER PRIMARY KEY,
@@ -170,6 +171,7 @@ export async function ensure() {
   if (!ensurePromise) {
     ensurePromise = (async () => {
       for (const sql of DDL) await ENV.DB.prepare(sql).run();
+      try { await ENV.DB.prepare('ALTER TABLE blog_posts ADD COLUMN views INTEGER DEFAULT 0').run(); } catch (e) {}
       await ENV.DB.prepare(
         `INSERT OR IGNORE INTO sys_groups(name,parent_id,sort,code) VALUES
          ('管理员',0,1,'admin'),('Blog用户',0,2,'blog')`).run();
